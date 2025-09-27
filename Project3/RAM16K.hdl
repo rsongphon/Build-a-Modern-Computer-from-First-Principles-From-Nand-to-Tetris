@@ -1,0 +1,32 @@
+// This file is part of www.nand2tetris.org
+// and the book "The Elements of Computing Systems"
+// by Nisan and Schocken, MIT Press.
+// File name: projects/3/b/RAM16K.hdl
+/**
+ * Memory of 16K 16-bit registers.
+ * If load is asserted, the value of the register selected by
+ * address is set to in; Otherwise, the value does not change.
+ * The value of the selected register is emitted by out.
+ */
+CHIP RAM16K {
+    IN in[16], load, address[14];
+    OUT out[16];
+
+    PARTS:
+    //// Replace this comment with your code.
+        /// Construct the same way as Smaller RAM, use recursive.
+    // 4 RAM4K = RAM16K
+    //   First 2 bit select which smaller ram part to activate 
+    DMux4Way(in=load , sel=address[0..1] , a=ram4ka , b=ram4kb , c=ram4kc , d=ram4kd );
+
+    // The remaining adress will select the register inside, recursive itself. 
+    RAM4K(in=in , load=ram4ka , address=address[2..13] , out=ram4kaOut );
+    RAM4K(in=in , load=ram4kb , address=address[2..13] , out=ram4kbOut );
+    RAM4K(in=in , load=ram4kc , address=address[2..13] , out=ram4kcOut );
+    RAM4K(in=in , load=ram4kd , address=address[2..13] , out=ram4kdOut );
+
+
+    // Same way as smaller RAM
+    Mux4Way16(a=ram4kaOut , b=ram4kbOut , c=ram4kcOut , d=ram4kdOut , sel=address[0..1] , out=out );
+    
+}

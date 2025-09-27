@@ -1,0 +1,39 @@
+// This file is part of www.nand2tetris.org
+// and the book "The Elements of Computing Systems"
+// by Nisan and Schocken, MIT Press.
+// File name: projects/1/DMux8Way.hdl
+/**
+ * 8-way demultiplexor:
+ * [a, b, c, d, e, f, g, h] = [in, 0,  0,  0,  0,  0,  0,  0] if sel = 000  Case1
+ *                            [0, in,  0,  0,  0,  0,  0,  0] if sel = 001  Case2
+ *                            [0,  0, in,  0,  0,  0,  0,  0] if sel = 010  Case3
+ *                            [0,  0,  0, in,  0,  0,  0,  0] if sel = 011  Case4
+ *                            [0,  0,  0,  0, in,  0,  0,  0] if sel = 100  Case5
+ *                            [0,  0,  0,  0,  0, in,  0,  0] if sel = 101  Case6
+ *                            [0,  0,  0,  0,  0,  0, in,  0] if sel = 110  Case7
+ *                            [0,  0,  0,  0,  0,  0,  0, in] if sel = 111  Case8
+ */
+CHIP DMux8Way {
+    IN in, sel[3];
+    OUT a, b, c, d, e, f, g, h;
+
+    PARTS:
+    //// Replace this comment with your code.
+
+
+        // 3 round elimination to find correct in position
+        // Use truth table to evaluate    
+        //Filter by LSB
+        DMux(in=in , sel=sel[0] , a=temp1 , b=temp2 ); //  Case1 3 5 7 or Case 2 4 6 8
+
+        //filter by middel bit (Use LSB as a reference)
+        DMux(in=temp1 , sel=sel[1] , a=temp3 , b=temp4 ); // Case 1 5 (LSB = 0) or  Case 3 7 (LSB = 1)
+        DMux(in=temp2 , sel=sel[1] , a=temp5 , b=temp6 ); // Case 2 6 or  Case 4 8
+        
+        
+        // Filter by MSB
+        DMux(in=temp3 , sel=sel[2] , a=a , b=e ); // Case 1 or  Case 5  
+        DMux(in=temp4 , sel=sel[2] , a=c , b=g ); // Case 3 or  Case 7 
+        DMux(in=temp5 , sel=sel[2] , a=b , b=f );   // Case 2 or  Case 6
+        DMux(in=temp6 , sel=sel[2] , a=d , b=h ); // Case 4 or  Case 8
+}   

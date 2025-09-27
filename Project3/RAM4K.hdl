@@ -1,0 +1,35 @@
+// This file is part of www.nand2tetris.org
+// and the book "The Elements of Computing Systems"
+// by Nisan and Schocken, MIT Press.
+// File name: projects/3/b/RAM4K.hdl
+/**
+ * Memory of 4K 16-bit registers.
+ * If load is asserted, the value of the register selected by
+ * address is set to in; Otherwise, the value does not change.
+ * The value of the selected register is emitted by out.
+ */
+CHIP RAM4K {
+    IN in[16], load, address[12];
+    OUT out[16];
+
+    PARTS:
+    //// Replace this comment with your code.
+
+    /// Construct the same way as Smaller RAM, use recursive.
+
+    //   First 3 bit select which smaller ram part to activate 
+    DMux8Way(in=load , sel=address[0..2] , a=ram512a , b=ram512b , c=ram512c , d=ram512d , e=ram512e , f=ram512f , g=ram512g , h=ram512h );
+
+    // The remaining adress will select the register inside, recursive itself. 
+    RAM512(in=in , load=ram512a , address=address[3..11] , out=ram512aOut );
+    RAM512(in=in , load=ram512b , address=address[3..11] , out=ram512bOut );
+    RAM512(in=in , load=ram512c , address=address[3..11] , out=ram512cOut );
+    RAM512(in=in , load=ram512d , address=address[3..11] , out=ram512dOut );
+    RAM512(in=in , load=ram512e , address=address[3..11] , out=ram512eOut );
+    RAM512(in=in , load=ram512f , address=address[3..11] , out=ram512fOut );
+    RAM512(in=in , load=ram512g , address=address[3..11] , out=ram512gOut );
+    RAM512(in=in , load=ram512h , address=address[3..11] , out=ram512hOut );
+
+    // Same way as smaller RAM
+    Mux8Way16(a=ram512aOut , b=ram512bOut , c=ram512cOut , d=ram512dOut , e=ram512eOut , f=ram512fOut , g=ram512gOut , h=ram512hOut , sel=address[0..2] , out=out );
+}

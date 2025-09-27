@@ -1,0 +1,103 @@
+// This file is part of www.nand2tetris.org
+// and the book "The Elements of Computing Systems"
+// by Nisan and Schocken, MIT Press.
+// File name: projects/5/CPU.hdl
+/**
+ * The Hack Central Processing unit (CPU).
+ * Parses the binary code in the instruction input and executes it according to the
+ * Hack machine language specification. In the case of a C-instruction, computes the
+ * function specified by the instruction. If the instruction specifies to read a memory
+ * value, the inM input is expected to contain this value. If the instruction specifies
+ * to write a value to the memory, sets the outM output to this value, sets the addressM
+ * output to the target address, and asserts the writeM output (when writeM = 0, any
+ * value may appear in outM).
+ * If the reset input is 0, computes the address of the next instruction and sets the
+ * pc output to that value. If the reset input is 1, sets pc to 0.
+ * Note: The outM and writeM outputs are combinational: they are affected by the
+ * instruction's execution during the current cycle. The addressM and pc outputs are
+ * clocked: although they are affected by the instruction's execution, they commit to
+ * their new values only in the next cycle.
+ */
+CHIP CPU {
+
+    IN  inM[16],         // M value input  (M = contents of RAM[A])
+        instruction[16], // Instruction for execution
+        reset;           // Signals whether to re-start the current
+                         // program (reset==1) or continue executing
+                         // the current program (reset==0).
+
+    OUT outM[16],        // M value output
+        writeM,          // Write to M? 
+        addressM[15],    // Address in data memory (of M)
+        pc[15];          // address of next instruction
+
+    PARTS:
+	//// Replace this comment with your code.
+
+    // IN inM, instruction are from previous cycle and ready to use (Extract)
+    // For example if C-instruction is loaded, we can extract each digit directly
+
+
+    // instruction decode  i 1 1 a c1 c2 c3 c4 c5 c6 d1 d2 d3 j1 j2 j3
+    // -i ; opcode, 0 for A-instruction, 1 for C-Instruction
+    // -a ; determines whether the ALU will operate on the A register input or on the M input
+    // cccccc ; determine which function the ALU will compute
+    // -ddd ;  three d-bits are used to determine which registers should “accept” the ALU resulting output
+    // -jjj  three j-bits are used to for branching control
+
+    // A operation can load A-instruction directly or store computing data such as A=D-1 (using ALUoutput from previous cycle)
+    // sel = i (instruction[15]) in this case (choose between A or C instruction)
+    Mux16(a=instruction , b=aluout, sel=instruction[15] , out=toAin );
+
+    //A register
+    // d1 (instruction[5]) = 1  : load data in A register in case of C-instruction OR i = 1 incase of A-instruction
+    And(a=instruction[5] , b=instruction[15] , out=CwriteA ); // Intruction C =1 and d1 =1
+    Not(in=instruction[15] , out=insA ); //insa == 0
+    Or(a=insA , b=CwriteA , out=loada );
+    ARegister(in=toAin , load=loada , out=resAout , out[0..14] = addressM);
+
+
+    // Decide to operate on A or inM value
+    // Use -a as sel; 0 = focus a ; 1 = focus b
+    Mux16(a=resAout , b=inM , sel=instruction[12] , out=AorinM );
+
+    // D register: d2 = 1 -> load
+    And(a=instruction[15], b=instruction[4], out=loadD);
+    DRegister(in=aluout , load=loadD , out=resdout );
+
+    //ALU
+    ALU(x=resdout , y=AorinM , zx=instruction[11] , nx=instruction[10] , zy=instruction[9] , ny=instruction[8] , f=instruction[7] , no=instruction[6] , out=aluout, out = outM , zr=zr , ng=ng );
+
+
+    // Write to M, use d3
+    And(a=instruction[15] , b=instruction[3] , out=writeM );
+
+    // Jump condition
+    //    zr,      // if (out == 0) equals 1, else 0
+    //    ng;      // if (out < 0)  equals 1, else 0
+    Or(a=zr , b=ng , out=zeroOrNeg);
+    Not(in=zeroOrNeg , out=positiveout ); //Not(zr ==0 AND ng ==0) = 1 ; positve value
+
+
+    // Simple approach:
+    And(a=instruction[2], b=ng, out=j1);        // jump if < 0
+    And(a=instruction[1], b=zr, out=j2);        // jump if = 0
+    And(a=instruction[0], b=positiveout, out=j3); // jump if > 0
+
+    Or(a=j1, b=j2, out=j1orj2);
+    Or(a=j1orj2, b=j3, out=anyJump);
+    And(a=anyJump, b=instruction[15], out=jmp);
+
+    // Program counter
+    // A 16-bit counter.
+    // if      reset(t): out(t+1) = 0
+    // else if load(t):  out(t+1) = in(t)
+    // else if inc(t):   out(t+1) = out(t) + 1
+    // else              out(t+1) = out(t)
+    // Always turn on increment because the chip will check reset and jump first
+    // in that case will overide increment
+    PC(in=resAout , load=jmp , inc=true , reset=reset , out[0..14]=pc ); //15-bit address to instruction memory
+
+
+
+}

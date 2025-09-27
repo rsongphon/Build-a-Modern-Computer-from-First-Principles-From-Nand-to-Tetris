@@ -1,0 +1,58 @@
+// This file is part of www.nand2tetris.org
+// and the book "The Elements of Computing Systems"
+// by Nisan and Schocken, MIT Press.
+// File name: projects/3/a/RAM8.hdl
+/**
+ * Memory of eight 16-bit registers.
+ * If load is asserted, the value of the register selected by
+ * address is set to in; Otherwise, the value does not change.
+ * The value of the selected register is emitted by out.
+ */
+CHIP RAM8 {
+    IN in[16], load, address[3];
+    OUT out[16];
+
+    PARTS:
+    //// Replace this comment with your code.
+    /**
+    * Use 8-way demultiplexor to select which 16-bit register load = given load (0 or 1):
+    * [a, b, c, d, e, f, g, h] = [in, 0,  0,  0,  0,  0,  0,  0] if sel = 000  Case1
+    *                            [0, in,  0,  0,  0,  0,  0,  0] if sel = 001  Case2
+    *                            [0,  0, in,  0,  0,  0,  0,  0] if sel = 010  Case3
+    *                            [0,  0,  0, in,  0,  0,  0,  0] if sel = 011  Case4
+    *                            [0,  0,  0,  0, in,  0,  0,  0] if sel = 100  Case5
+    *                            [0,  0,  0,  0,  0, in,  0,  0] if sel = 101  Case6
+    *                            [0,  0,  0,  0,  0,  0, in,  0] if sel = 110  Case7
+    *                            [0,  0,  0,  0,  0,  0,  0, in] if sel = 111  Case8
+    */
+    /**
+    * Use 8-way 16-bit multiplexor to select output from adress:
+    * out = a if sel = 000
+    *       b if sel = 001
+    *       c if sel = 010
+    *       d if sel = 011
+    *       e if sel = 100
+    *       f if sel = 101
+    *       g if sel = 110
+    *       h if sel = 111
+    */
+
+    //select which register to load memory by adress
+    DMux8Way(in=load , sel=address , a=lr1 , b=lr2 , c=lr3 , d=lr4 , e=lr5 , f=lr6 , g=lr7 , h=lr8 );
+
+
+    Register(in=in , load=lr1 , out=r1 );
+    Register(in=in , load=lr2 , out=r2 );
+    Register(in=in , load=lr3 , out=r3 );
+    Register(in=in , load=lr4 , out=r4 );
+    Register(in=in , load=lr5 , out=r5 );
+    Register(in=in , load=lr6 , out=r6 );
+    Register(in=in , load=lr7 , out=r7 );
+    Register(in=in , load=lr8 , out=r8 );
+
+    // output select register
+    Mux8Way16(a=r1 , b=r2 , c=r3 , d=r4 , e=r5 , f=r6 , g=r7 , h=r8 , sel=address , out=out );
+
+
+
+}

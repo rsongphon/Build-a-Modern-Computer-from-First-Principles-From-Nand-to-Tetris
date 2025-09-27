@@ -1,0 +1,67 @@
+// This file is part of www.nand2tetris.org
+// and the book "The Elements of Computing Systems"
+// by Nisan and Schocken, MIT Press.
+// File name: projects/5/Memory.hdl
+/**
+ * The complete address space of the Hack computer's memory,
+ * including RAM and memory-mapped I/O. 
+ * The chip facilitates read and write operations, as follows:
+ *     Read:  out(t) = Memory[address(t)](t)
+ *     Write: if load(t-1) then Memory[address(t-1)](t) = in(t-1)
+ * In words: the chip always outputs the value stored at the memory 
+ * location specified by address. If load=1, the in value is loaded 
+ * into the memory location specified by address. This value becomes 
+ * available through the out output from the next time step onward.
+ * Address space rules:
+ * Only the upper 16K+8K+1 words of the Memory chip are used. 
+ * Access to address>0x6000 is invalid and reads 0. Access to any address
+ * in the range 0x4000-0x5FFF results in accessing the screen memory 
+ * map. Access to address 0x6000 results in accessing the keyboard 
+ * memory map. The behavior in these addresses is described in the Screen
+ * and Keyboard chip specifications given in the lectures and the book.
+ */
+CHIP Memory {
+    IN in[16], load, address[15];
+    OUT out[16];
+
+    PARTS:
+	//// Replace this comment with your code.
+
+    //Check 2 bit MSB for which part should in go to
+    // Base on specfication 
+        // RAM16k First 2 bit is 00,01 (0-16383)
+        // SCREEN First 2 bit is 10 (16384-24575)
+        // Keyboard First 2 bit is 11 (24576)
+        //[a, b, c, d] = [in, 0, 0, 0] if sel = 00 ---> RAM16K
+        //              [0, in, 0, 0] if sel = 01 ---> RAM16K
+        //              [0, 0, in, 0] if sel = 10 ---> SCREEN
+        //              [0, 0, 0, in] if sel = 11 ---> KEYBOARD
+    DMux4Way(in=load , sel=address[13..14] , a=ramload1 , b=ramload2 , c=scrload , d=kbdload );
+    Or(a=ramload1 , b=ramload2 , out=ramload); 
+
+    // Load the value into 3 RAM component (load will decide whether or not to write into)
+    // RAM16K Address = 14 bit (1 MSB has meaning)
+    // 00000000000000 -> position 0 inside (0 outside)
+    // 11111111111111 -> position 16383 inside (16383 outside)
+    RAM16K(in=in , load=ramload , address=address[0..13] , out=ramout );
+    
+    // SCREEN Address = the 13 bit inside (0 MSB not have meaning)
+        // 0000000000000 -> position 0 inside (16384 in big picrture)
+        // 1111111111111 -> position 8191 inside (24575 in big picrture)
+    Screen(in=in , load=scrload , address=address[0..12] , out=scrout );
+
+    // Keyborad only have 1 resgister
+    Register(in=in , load=kbdload , out=kbdout );
+
+    // Select which register to output base on adress
+    // Use Multiplexor (same logic as Dmux)
+    //4-way 16-bit multiplexor:
+    //out = a if sel = 00
+    //     b if sel = 01
+    //    c if sel = 10
+    //    d if sel = 11
+    Mux4Way16(a=ramout , b=ramout , c=scrout , d=kbdout , sel=address[13..14] , out=out );
+
+
+    
+ }
